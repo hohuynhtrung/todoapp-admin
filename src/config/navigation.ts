@@ -1,0 +1,42 @@
+import type { ComponentType, SVGProps } from "react";
+import {
+  ClipboardListIcon,
+  DashboardIcon,
+  KeyIcon,
+  SettingsIcon,
+  ShieldIcon,
+  UsersIcon,
+} from "@/components/icons";
+
+export type NavItem = {
+  label: string;
+  to: string;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+};
+
+export type NavGroup = { title: string; items: NavItem[] };
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    title: "Overview",
+    items: [{ label: "Dashboard", to: "/dashboard", icon: DashboardIcon }],
+  },
+  {
+    title: "Access control",
+    items: [
+      { label: "Users", to: "/users", icon: UsersIcon },
+      { label: "Roles", to: "/roles", icon: ShieldIcon },
+      { label: "Permissions", to: "/permissions", icon: KeyIcon },
+    ],
+  },
+  {
+    title: "Monitoring",
+    items: [
+      { label: "Audit logs", to: "/audit-logs", icon: ClipboardListIcon },
+    ],
+  },
+  {
+    title: "System",
+    items: [{ label: "Settings", to: "/settings", icon: SettingsIcon }],
+  },
+];

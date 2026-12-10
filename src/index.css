@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* Màu thương hiệu (đỏ Todoist, dùng cho nút chính và mục menu đang chọn) */
+  --color-brand-50: #fff3f1;
+  --color-brand-100: #ffe2dd;
+  --color-brand-500: #dc4c3e;
+  --color-brand-600: #c4302b;
+  --color-brand-700: #a52622;
+
+  /* Màu nền, viền, chữ dùng chung */
+  --color-surface: #f6f7f9;
+  --color-line: #e5e7eb;
+  --color-ink: #1c1f23;
+  --color-muted: #6b7280;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
