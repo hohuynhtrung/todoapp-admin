@@ -6,7 +6,9 @@ export type BadgeTone =
   | "warning"
   | "danger"
   | "info"
-  | "brand";
+  | "brand"
+  | "violet"
+  | "orange";
 
 const TONES: Record<BadgeTone, string> = {
   neutral: "bg-slate-100 text-slate-700",
@@ -15,6 +17,8 @@ const TONES: Record<BadgeTone, string> = {
   danger: "bg-rose-50 text-rose-700",
   info: "bg-sky-50 text-sky-700",
   brand: "bg-brand-50 text-brand-700",
+  violet: "bg-violet-50 text-violet-700",
+  orange: "bg-orange-50 text-orange-700",
 };
 
 export default function Badge({

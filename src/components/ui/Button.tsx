@@ -1,13 +1,14 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Props = {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "danger";
   icon?: ReactNode;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
 const VARIANTS = {
   primary: "bg-brand-500 text-white hover:bg-brand-600",
   secondary: "border border-line bg-white text-ink hover:bg-slate-50",
+  danger: "bg-rose-600 text-white hover:bg-rose-700",
 } as const;
 
 export default function Button({
