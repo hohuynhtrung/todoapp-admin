@@ -52,4 +52,5 @@ export const MOCK_USERS: AdminUser[] = [
   user("My Duyen", "guest", "active", false, 17280, 30),
   user("Thanh Tam", "guest", "active", false, 28800, 35),
   user("Bich Phuong", "guest", "active", false, 86400, 150),
+  user("Thanh Hai", "auditor", "active", true, 90, 100),
 ];

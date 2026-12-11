@@ -13,6 +13,7 @@ import { useToast } from "@/contexts/toast-context";
 import { useUsers } from "@/hooks/useUsers";
 import type { RoleDef } from "@/types/role";
 import { plural } from "@/utils/format";
+import { useAuth } from "@/contexts/auth-context";
 
 type FormState = { role?: RoleDef } | null; // { } = tạo mới, { role } = sửa
 
@@ -24,6 +25,9 @@ export default function RolesPage() {
 
   const [form, setForm] = useState<FormState>(null);
   const [deleting, setDeleting] = useState<RoleDef | null>(null);
+
+  const { can } = useAuth();
+  const canManage = can("roles:manage");
 
   const userCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -58,12 +62,14 @@ export default function RolesPage() {
         title="Roles"
         description="Create roles and decide what each one is allowed to do."
         actions={
-          <Button
-            icon={<PlusIcon width={18} height={18} />}
-            onClick={() => setForm({})}
-          >
-            New role
-          </Button>
+          canManage ? (
+            <Button
+              icon={<PlusIcon width={18} height={18} />}
+              onClick={() => setForm({})}
+            >
+              New role
+            </Button>
+          ) : undefined
         }
       />
 
@@ -73,6 +79,7 @@ export default function RolesPage() {
             key={role.id}
             role={role}
             userCount={userCounts[role.id] ?? 0}
+            canManage={canManage}
             onEdit={() => setForm({ role })}
             onDelete={() => setDeleting(role)}
           />
@@ -83,6 +90,7 @@ export default function RolesPage() {
         <PermissionMatrix
           roles={roles}
           userCounts={userCounts}
+          readOnly={!canManage}
           onSave={(changes) => {
             setPermissions(changes);
             toast(

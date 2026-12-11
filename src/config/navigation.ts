@@ -12,6 +12,7 @@ export type NavItem = {
   label: string;
   to: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
+  permission?: string; // quyền cần có để thấy mục này
 };
 
 export type NavGroup = { title: string; items: NavItem[] };
@@ -24,19 +25,46 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Access control",
     items: [
-      { label: "Users", to: "/users", icon: UsersIcon },
-      { label: "Roles", to: "/roles", icon: ShieldIcon },
-      { label: "Permissions", to: "/permissions", icon: KeyIcon },
+      {
+        label: "Users",
+        to: "/users",
+        icon: UsersIcon,
+        permission: "users:view",
+      },
+      {
+        label: "Roles",
+        to: "/roles",
+        icon: ShieldIcon,
+        permission: "roles:view",
+      },
+      {
+        label: "Permissions",
+        to: "/permissions",
+        icon: KeyIcon,
+        permission: "roles:view",
+      },
     ],
   },
   {
     title: "Monitoring",
     items: [
-      { label: "Audit logs", to: "/audit-logs", icon: ClipboardListIcon },
+      {
+        label: "Audit logs",
+        to: "/audit-logs",
+        icon: ClipboardListIcon,
+        permission: "audit:view",
+      },
     ],
   },
   {
     title: "System",
-    items: [{ label: "Settings", to: "/settings", icon: SettingsIcon }],
+    items: [
+      {
+        label: "Settings",
+        to: "/settings",
+        icon: SettingsIcon,
+        permission: "settings:view",
+      },
+    ],
   },
 ];

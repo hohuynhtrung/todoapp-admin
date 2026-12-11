@@ -11,11 +11,18 @@ import { plural } from "@/utils/format";
 type Props = {
   role: RoleDef;
   userCount: number;
+  canManage: boolean;
   onEdit: () => void;
   onDelete: () => void;
 };
 
-export default function RoleCard({ role, userCount, onEdit, onDelete }: Props) {
+export default function RoleCard({
+  role,
+  userCount,
+  canManage,
+  onEdit,
+  onDelete,
+}: Props) {
   const blockDelete = role.isSystem || userCount > 0;
   const deleteHint = role.isSystem
     ? "System roles can’t be deleted."
@@ -49,7 +56,9 @@ export default function RoleCard({ role, userCount, onEdit, onDelete }: Props) {
           <h3 className="truncate text-[15px] font-semibold">{role.name}</h3>
           {role.isSystem && <Badge>System</Badge>}
         </div>
-        <ActionMenu items={items} label={`Actions for ${role.name}`} />
+        {canManage && (
+          <ActionMenu items={items} label={`Actions for ${role.name}`} />
+        )}
       </div>
 
       <p className="mt-2 min-h-10 text-[13px] leading-5 text-muted">

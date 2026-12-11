@@ -18,17 +18,21 @@ import {
   roleDistribution,
   signIns,
 } from "@/data/dashboard.mock";
+import { useAuth } from "@/contexts/auth-context";
 
 export default function DashboardPage() {
+  const { can } = useAuth();
   return (
     <>
       <PageHeader
         title="Dashboard"
         description="Overview of users, roles and access activity."
         actions={
-          <Button icon={<UserPlusIcon width={18} height={18} />}>
-            Invite user
-          </Button>
+          can("users:invite") ? (
+            <Button icon={<UserPlusIcon width={18} height={18} />}>
+              Invite user
+            </Button>
+          ) : undefined
         }
       />
 

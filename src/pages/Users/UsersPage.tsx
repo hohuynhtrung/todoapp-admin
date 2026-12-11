@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { UserPlusIcon, UsersIcon } from "@/components/icons";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -11,10 +12,10 @@ import type { UserAction } from "@/components/users/user-actions";
 import UserDrawer from "@/components/users/UserDrawer";
 import UsersTable from "@/components/users/UsersTable";
 import UsersToolbar from "@/components/users/UsersToolbar";
-import { useSearchParams } from "react-router-dom";
 import { useRoles } from "@/contexts/roles-context";
 import { useToast } from "@/contexts/toast-context";
 import { useSelection } from "@/hooks/useSelection";
+import { useUserGuards } from "@/hooks/useUserGuards";
 import { useUsers, type InviteInput } from "@/hooks/useUsers";
 import { useUserTable } from "@/hooks/useUserTable";
 import type { AdminUser, Role } from "@/types/user";
@@ -22,6 +23,14 @@ import { plural } from "@/utils/format";
 import { isProtectedUser } from "@/utils/users";
 
 type ConfirmState = { action: "lock" | "delete"; users: AdminUser[] } | null;
+
+// Quyền cần có cho từng thao tác (xem chi tiết thì ai vào được trang cũng làm được)
+const REQUIRED_PERMISSION: Partial<Record<UserAction, string>> = {
+  resend: "users:invite",
+  lock: "users:lock",
+  unlock: "users:lock",
+  delete: "users:delete",
+};
 
 function describeConfirm({ action, users }: NonNullable<ConfirmState>) {
   const names =
@@ -50,8 +59,10 @@ export default function UsersPage() {
   const { toast } = useToast();
   const { users, inviteUser, changeRole, lockUsers, unlockUsers, removeUsers } =
     useUsers();
-  const [searchParams] = useSearchParams();
   const { getRole } = useRoles();
+  const { can, canBulk, isUntouchable } = useUserGuards();
+  const [searchParams] = useSearchParams();
+
   // Vào từ thẻ vai trò (/users?role=admin) thì lọc sẵn theo vai trò đó
   const roleParam = searchParams.get("role");
   const table = useUserTable(users, {
@@ -67,11 +78,20 @@ export default function UsersPage() {
   const drawerUser = users.find((u) => u.id === drawerId) ?? null;
   const selectedUsers = users.filter((u) => selection.selected.has(u.id));
   const selectableIds = table.rows
-    .filter((u) => !isProtectedUser(u))
+    .filter((u) => !isUntouchable(u))
     .map((u) => u.id);
 
   const runAction = (action: UserAction, targets: AdminUser[]) => {
-    const actionable = targets.filter((u) => !isProtectedUser(u));
+    // Kiểm tra quyền (giao diện đã ẩn nút, đây là lớp phòng thủ thứ hai; bảo mật thật là ở server)
+    const needed = REQUIRED_PERMISSION[action];
+    if (needed && !can(needed)) {
+      toast("You don’t have permission to do that.", "error");
+      return;
+    }
+
+    const actionable = targets.filter((u) => !isUntouchable(u));
+    const blockedMessage =
+      "Super admins and your own account can’t be locked or deleted.";
 
     switch (action) {
       case "view":
@@ -99,8 +119,8 @@ export default function UsersPage() {
         const lockable = actionable.filter((u) => u.status !== "locked");
         if (lockable.length === 0) {
           toast(
-            targets.some(isProtectedUser)
-              ? "Super admins can’t be locked or deleted."
+            targets.some(isUntouchable)
+              ? blockedMessage
               : "The selected accounts are already locked.",
             "error",
           );
@@ -112,7 +132,7 @@ export default function UsersPage() {
 
       case "delete":
         if (actionable.length === 0) {
-          toast("Super admins can’t be locked or deleted.", "error");
+          toast(blockedMessage, "error");
           return;
         }
         setConfirm({ action: "delete", users: actionable });
@@ -135,6 +155,8 @@ export default function UsersPage() {
   };
 
   const handleInvite = (input: InviteInput) => {
+    if (!can("users:invite"))
+      return "You don’t have permission to invite users.";
     const result = inviteUser(input);
     if (!result.ok) return result.error;
     setInviteOpen(false);
@@ -143,6 +165,16 @@ export default function UsersPage() {
   };
 
   const handleRoleChange = (id: string, role: Role) => {
+    const target = users.find((u) => u.id === id);
+    if (
+      !can("users:edit") ||
+      !target ||
+      isUntouchable(target) ||
+      isProtectedUser(target)
+    ) {
+      toast("You don’t have permission to do that.", "error");
+      return;
+    }
     changeRole(id, role);
     toast(`Role updated to ${getRole(role)?.name ?? role}.`);
   };
@@ -155,12 +187,14 @@ export default function UsersPage() {
         title="Users"
         description="Manage user accounts and their roles."
         actions={
-          <Button
-            icon={<UserPlusIcon width={18} height={18} />}
-            onClick={() => setInviteOpen(true)}
-          >
-            Invite user
-          </Button>
+          can("users:invite") ? (
+            <Button
+              icon={<UserPlusIcon width={18} height={18} />}
+              onClick={() => setInviteOpen(true)}
+            >
+              Invite user
+            </Button>
+          ) : undefined
         }
       />
 
@@ -178,7 +212,7 @@ export default function UsersPage() {
           />
         </div>
 
-        {selection.selected.size > 0 && (
+        {canBulk && selection.selected.size > 0 && (
           <BulkActionBar
             count={selection.selected.size}
             onLock={() => runAction("lock", selectedUsers)}

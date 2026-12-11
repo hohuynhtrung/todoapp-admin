@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 import { ShieldIcon, XIcon } from "@/components/icons";
 import Avatar from "@/components/ui/Avatar";
 import { NAV_GROUPS } from "@/config/navigation";
-import { CURRENT_ADMIN } from "@/data/current-admin";
+import { useAuth } from "@/contexts/auth-context";
 
 type Props = {
   open: boolean; // chỉ có nghĩa trên màn hình nhỏ (ngăn kéo)
@@ -14,6 +14,8 @@ const itemBase =
   "flex h-10 items-center gap-3 rounded-lg px-3 text-[14px] font-medium transition-colors";
 
 export default function Sidebar({ open, onClose }: Props) {
+  const { user, roleName, can } = useAuth();
+
   // Nhấn Esc để đóng ngăn kéo
   useEffect(() => {
     if (!open) return;
@@ -23,6 +25,14 @@ export default function Sidebar({ open, onClose }: Props) {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
+
+  // Chỉ hiện các mục mà người đang đăng nhập có quyền xem; nhóm trống thì ẩn luôn
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => !item.permission || can(item.permission),
+    ),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <>
@@ -60,7 +70,7 @@ export default function Sidebar({ open, onClose }: Props) {
         </div>
 
         <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">
-          {NAV_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.title} className="mb-5">
               <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
                 {group.title}
@@ -89,19 +99,19 @@ export default function Sidebar({ open, onClose }: Props) {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-line p-3">
-          <div className="flex items-center gap-3 rounded-lg p-2">
-            <Avatar name={CURRENT_ADMIN.name} />
-            <div className="min-w-0 leading-tight">
-              <p className="truncate text-[14px] font-semibold">
-                {CURRENT_ADMIN.name}
-              </p>
-              <p className="truncate text-[12px] text-muted">
-                {CURRENT_ADMIN.role}
-              </p>
+        {user && (
+          <div className="shrink-0 border-t border-line p-3">
+            <div className="flex items-center gap-3 rounded-lg p-2">
+              <Avatar name={user.name} />
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-[14px] font-semibold">
+                  {user.name}
+                </p>
+                <p className="truncate text-[12px] text-muted">{roleName}</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </aside>
     </>
   );

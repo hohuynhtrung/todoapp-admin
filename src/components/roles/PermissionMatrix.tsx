@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { PERMISSION_GROUPS, PERMISSIONS_BY_KEY } from "@/config/permissions";
 import { SUPER_ADMIN_ROLE_ID } from "@/config/roles";
+import { useAuth } from "@/contexts/auth-context";
 import { usePermissionDraft } from "@/hooks/usePermissionDraft";
 import type { RoleDef } from "@/types/role";
 import { plural } from "@/utils/format";
@@ -12,13 +13,26 @@ import { plural } from "@/utils/format";
 type Props = {
   roles: RoleDef[];
   userCounts: Record<string, number>;
+  readOnly: boolean; // không có quyền roles:manage
   onSave: (changes: Record<string, string[]>) => void;
 };
 
 const labelOf = (key: string) => PERMISSIONS_BY_KEY[key]?.label ?? key;
-const LOCKED_HINT = "Super admin always has every permission.";
 
-export default function PermissionMatrix({ roles, userCounts, onSave }: Props) {
+const SUPER_ADMIN_HINT = "Super admin always has every permission.";
+const READ_ONLY_HINT = "You don’t have permission to change roles.";
+const SELF_HINT =
+  "You can’t remove this from your own role, or you’d lock yourself out.";
+// Hai quyền người dùng cần để còn quản lý được vai trò
+const SELF_KEYS = ["roles:view", "roles:manage"];
+
+export default function PermissionMatrix({
+  roles,
+  userCounts,
+  readOnly,
+  onSave,
+}: Props) {
+  const { user } = useAuth();
   const draft = usePermissionDraft(roles);
   const [confirming, setConfirming] = useState(false);
 
@@ -36,6 +50,15 @@ export default function PermissionMatrix({ roles, userCounts, onSave }: Props) {
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
 
+  // Lý do một ô không chỉnh được (null = chỉnh được)
+  const lockReason = (role: RoleDef, keys: string[]) => {
+    if (role.id === SUPER_ADMIN_ROLE_ID) return SUPER_ADMIN_HINT;
+    if (readOnly) return READ_ONLY_HINT;
+    if (role.id === user?.role && keys.some((k) => SELF_KEYS.includes(k)))
+      return SELF_HINT;
+    return null;
+  };
+
   const handleSave = () => {
     onSave(draft.payload());
     draft.discard();
@@ -47,8 +70,9 @@ export default function PermissionMatrix({ roles, userCounts, onSave }: Props) {
       <header className="border-b border-line px-5 py-4">
         <h2 className="text-[15px] font-semibold">Permission matrix</h2>
         <p className="mt-0.5 text-[13px] text-muted">
-          Tick what each role is allowed to do. Changes are applied when you
-          save.
+          {readOnly
+            ? "You can see what each role is allowed to do, but you can’t change it."
+            : "Tick what each role is allowed to do. Changes are applied when you save."}
         </p>
       </header>
 
@@ -108,9 +132,10 @@ export default function PermissionMatrix({ roles, userCounts, onSave }: Props) {
                       {group.label}
                     </th>
                     {roles.map((role) => {
-                      const locked = role.id === SUPER_ADMIN_ROLE_ID;
+                      const forcedOn = role.id === SUPER_ADMIN_ROLE_ID;
+                      const reason = lockReason(role, keys);
                       const onCount = keys.filter(
-                        (k) => locked || draft.has(role, k),
+                        (k) => forcedOn || draft.has(role, k),
                       ).length;
                       return (
                         <td key={role.id} className="px-3 py-2 text-center">
@@ -118,8 +143,8 @@ export default function PermissionMatrix({ roles, userCounts, onSave }: Props) {
                             label={`Grant every ${group.label} permission to ${role.name}`}
                             checked={onCount === keys.length}
                             indeterminate={onCount > 0 && onCount < keys.length}
-                            disabled={locked}
-                            title={locked ? LOCKED_HINT : undefined}
+                            disabled={reason !== null}
+                            title={reason ?? undefined}
                             onChange={(on) => draft.setMany(role, keys, on)}
                           />
                         </td>
@@ -141,16 +166,17 @@ export default function PermissionMatrix({ roles, userCounts, onSave }: Props) {
                         </span>
                       </th>
                       {roles.map((role) => {
-                        const locked = role.id === SUPER_ADMIN_ROLE_ID;
+                        const forcedOn = role.id === SUPER_ADMIN_ROLE_ID;
+                        const reason = lockReason(role, [permission.key]);
                         return (
                           <td key={role.id} className="px-3 py-3 text-center">
                             <Checkbox
                               label={`${role.name}: ${permission.label}`}
                               checked={
-                                locked || draft.has(role, permission.key)
+                                forcedOn || draft.has(role, permission.key)
                               }
-                              disabled={locked}
-                              title={locked ? LOCKED_HINT : undefined}
+                              disabled={reason !== null}
+                              title={reason ?? undefined}
                               onChange={() =>
                                 draft.toggle(role, permission.key)
                               }
@@ -205,7 +231,7 @@ export default function PermissionMatrix({ roles, userCounts, onSave }: Props) {
   );
 }
 
-// Gom các dòng của một nhóm quyền (Fragment, đặt tên cho dễ đọc)
-function GroupRows({ children }: { children: React.ReactNode }) {
+// Gom các dòng của một nhóm quyền (Fragment có tên, để gán `key` cho từng nhóm)
+function GroupRows({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }

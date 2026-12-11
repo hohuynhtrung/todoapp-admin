@@ -1,12 +1,13 @@
-import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { LockIcon, MailIcon, TrashIcon, UnlockIcon } from "@/components/icons";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
+import DetailRow from "@/components/ui/DetailRow";
 import Drawer from "@/components/ui/Drawer";
 import SelectField from "@/components/ui/SelectField";
-import { Link } from "react-router-dom";
 import { SUPER_ADMIN_ROLE_ID } from "@/config/roles";
 import { useRoles } from "@/contexts/roles-context";
+import { useUserGuards } from "@/hooks/useUserGuards";
 import type { AdminUser, Role } from "@/types/user";
 import { formatDate, formatDateTime } from "@/utils/format";
 import { isProtectedUser } from "@/utils/users";
@@ -21,21 +22,6 @@ type Props = {
   onAction: (action: UserAction, user: AdminUser) => void;
 };
 
-function DetailRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-3 text-[14px]">
-      <dt className="text-muted">{label}</dt>
-      <dd className="text-right font-medium">{children}</dd>
-    </div>
-  );
-}
-
 const sectionTitle =
   "text-[12px] font-semibold uppercase tracking-wide text-muted";
 
@@ -45,15 +31,35 @@ export default function UserDrawer({
   onRoleChange,
   onAction,
 }: Props) {
-  const protectedUser = user ? isProtectedUser(user) : false;
   const { roles, getRole } = useRoles();
+  const { can, isUntouchable, isSelf } = useUserGuards();
+
+  const protectedUser = user ? isProtectedUser(user) : false;
+  const untouchable = user ? isUntouchable(user) : false;
+  const canEditRole = can("users:edit") && !untouchable;
+  const currentRole = user ? getRole(user.role) : undefined;
+
   const roleOptions = (
     protectedUser ? roles : roles.filter((r) => r.id !== SUPER_ADMIN_ROLE_ID)
   ).map((r) => ({
     value: r.id,
     label: r.name,
   }));
-  const currentRole = user ? getRole(user.role) : undefined;
+
+  const roleHint = !user
+    ? null
+    : protectedUser
+      ? "Super admins can’t be changed, locked or deleted from here."
+      : isSelf(user)
+        ? "You can’t change, lock or delete your own account."
+        : !can("users:edit")
+          ? "You don’t have permission to change roles."
+          : null;
+
+  const canResend = user?.status === "pending" && can("users:invite");
+  const canToggleLock = can("users:lock");
+  const canDelete = can("users:delete");
+  const hasFooter = canResend || canToggleLock || canDelete;
 
   return (
     <Drawer
@@ -61,9 +67,9 @@ export default function UserDrawer({
       onClose={onClose}
       title="User details"
       footer={
-        user && (
+        user && hasFooter ? (
           <>
-            {user.status === "pending" && (
+            {canResend && (
               <Button
                 variant="secondary"
                 icon={<MailIcon width={16} height={16} />}
@@ -72,34 +78,37 @@ export default function UserDrawer({
                 Resend invitation
               </Button>
             )}
-            {user.status === "locked" ? (
+            {canToggleLock &&
+              (user.status === "locked" ? (
+                <Button
+                  variant="secondary"
+                  icon={<UnlockIcon width={16} height={16} />}
+                  onClick={() => onAction("unlock", user)}
+                >
+                  Unlock
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  icon={<LockIcon width={16} height={16} />}
+                  disabled={untouchable}
+                  onClick={() => onAction("lock", user)}
+                >
+                  Lock
+                </Button>
+              ))}
+            {canDelete && (
               <Button
-                variant="secondary"
-                icon={<UnlockIcon width={16} height={16} />}
-                onClick={() => onAction("unlock", user)}
+                variant="danger"
+                icon={<TrashIcon width={16} height={16} />}
+                disabled={untouchable}
+                onClick={() => onAction("delete", user)}
               >
-                Unlock
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                icon={<LockIcon width={16} height={16} />}
-                disabled={protectedUser}
-                onClick={() => onAction("lock", user)}
-              >
-                Lock
+                Delete
               </Button>
             )}
-            <Button
-              variant="danger"
-              icon={<TrashIcon width={16} height={16} />}
-              disabled={protectedUser}
-              onClick={() => onAction("delete", user)}
-            >
-              Delete
-            </Button>
           </>
-        )
+        ) : undefined
       }
     >
       {user && (
@@ -124,25 +133,25 @@ export default function UserDrawer({
                 value={user.role}
                 onChange={(role) => onRoleChange(user.id, role)}
                 options={roleOptions}
-                disabled={protectedUser}
+                disabled={!canEditRole}
               />
             </div>
             <p className="mt-2 text-[13px] leading-5 text-muted">
               {currentRole?.description}
             </p>
-            <p className="mt-1 text-[13px] text-muted">
-              {currentRole?.permissions.length ?? 0} permissions ·{" "}
-              <Link
-                to="/roles"
-                className="font-medium text-brand-600 hover:underline"
-              >
-                View in Roles
-              </Link>
-            </p>
-            {protectedUser && (
-              <p className="mt-2 text-[12px] text-amber-700">
-                Super admins can’t be changed, locked or deleted from here.
+            {can("roles:view") && (
+              <p className="mt-1 text-[13px] text-muted">
+                {currentRole?.permissions.length ?? 0} permissions ·{" "}
+                <Link
+                  to="/roles"
+                  className="font-medium text-brand-600 hover:underline"
+                >
+                  View in Roles
+                </Link>
               </p>
+            )}
+            {roleHint && (
+              <p className="mt-2 text-[12px] text-amber-700">{roleHint}</p>
             )}
           </section>
 

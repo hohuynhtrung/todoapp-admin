@@ -4,7 +4,8 @@ import Badge from "@/components/ui/Badge";
 import Checkbox from "@/components/ui/Checkbox";
 import type { AdminUser } from "@/types/user";
 import { formatDateTime, formatRelativeTime } from "@/utils/format";
-import { isProtectedUser, type SortKey, type SortState } from "@/utils/users";
+import { useUserGuards } from "@/hooks/useUserGuards";
+import { type SortKey, type SortState } from "@/utils/users";
 import RoleBadge from "./RoleBadge";
 import StatusBadge from "./StatusBadge";
 import type { UserAction } from "./user-actions";
@@ -74,7 +75,8 @@ export default function UsersTable({
   onOpen,
   onAction,
 }: Props) {
-  const selectable = rows.filter((u) => !isProtectedUser(u));
+  const { canBulk, isUntouchable, isSelf } = useUserGuards();
+  const selectable = rows.filter((u) => !isUntouchable(u));
   const allSelected =
     selectable.length > 0 && selectable.every((u) => selected.has(u.id));
   const someSelected = selectable.some((u) => selected.has(u.id));
@@ -100,14 +102,16 @@ export default function UsersTable({
               sort={sort}
               onSort={onSort}
             />
-            <th scope="col" className={thBase}>
-              Role
-            </th>
-            <th scope="col" className={thBase}>
-              Status
-            </th>
-            <th scope="col" className={`${thBase} hidden lg:table-cell`}>
-              2FA
+            <th scope="col" className="w-12 px-4 py-3">
+              {canBulk && (
+                <Checkbox
+                  label="Select all users on this page"
+                  checked={allSelected}
+                  indeterminate={someSelected && !allSelected}
+                  disabled={selectable.length === 0}
+                  onChange={onTogglePage}
+                />
+              )}
             </th>
             <SortHeader
               label="Last sign-in"
@@ -125,7 +129,7 @@ export default function UsersTable({
         <tbody>
           {rows.map((user) => {
             const isSelected = selected.has(user.id);
-            const protectedUser = isProtectedUser(user);
+            const untouchable = isUntouchable(user);
             const hasAdminAccess =
               (getRole(user.role)?.permissions.length ?? 0) > 0;
             return (
@@ -136,17 +140,21 @@ export default function UsersTable({
                 }`}
               >
                 <td className="px-4 py-3">
-                  <Checkbox
-                    label={`Select ${user.name}`}
-                    checked={isSelected}
-                    disabled={protectedUser}
-                    title={
-                      protectedUser
-                        ? "Super admins can’t be selected for bulk actions."
-                        : undefined
-                    }
-                    onChange={() => onToggle(user.id)}
-                  />
+                  {canBulk && (
+                    <Checkbox
+                      label={`Select ${user.name}`}
+                      checked={isSelected}
+                      disabled={untouchable}
+                      title={
+                        untouchable
+                          ? isSelf(user)
+                            ? "You can’t select your own account for bulk actions."
+                            : "Super admins can’t be selected for bulk actions."
+                          : undefined
+                      }
+                      onChange={() => onToggle(user.id)}
+                    />
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <button
