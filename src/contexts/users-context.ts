@@ -13,6 +13,10 @@ export type UsersContextValue = {
   lockUsers: (ids: string[]) => void;
   unlockUsers: (ids: string[]) => void;
   removeUsers: (ids: string[]) => void;
+  updateAccount: (
+    id: string,
+    patch: Partial<Pick<AdminUser, "name" | "twoFactor">>,
+  ) => void;
 };
 
 export const UsersContext = createContext<UsersContextValue | null>(null);

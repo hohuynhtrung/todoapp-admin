@@ -58,13 +58,6 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: "System",
-    items: [
-      {
-        label: "Settings",
-        to: "/settings",
-        icon: SettingsIcon,
-        permission: "settings:view",
-      },
-    ],
+    items: [{ label: "Settings", to: "/settings", icon: SettingsIcon }],
   },
 ];

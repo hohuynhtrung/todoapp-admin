@@ -122,6 +122,12 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const updateAccount = (
+    id: string,
+    patch: Partial<Pick<AdminUser, "name" | "twoFactor">>,
+  ) =>
+    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+
   return (
     <UsersContext.Provider
       value={{
@@ -131,6 +137,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         lockUsers,
         unlockUsers,
         removeUsers,
+        updateAccount,
       }}
     >
       {children}

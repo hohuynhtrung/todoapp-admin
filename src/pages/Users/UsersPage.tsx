@@ -21,6 +21,7 @@ import { useUserTable } from "@/hooks/useUserTable";
 import type { AdminUser, Role } from "@/types/user";
 import { plural } from "@/utils/format";
 import { isProtectedUser } from "@/utils/users";
+import { usePreferences } from "@/contexts/preferences-context";
 
 type ConfirmState = { action: "lock" | "delete"; users: AdminUser[] } | null;
 
@@ -62,12 +63,15 @@ export default function UsersPage() {
   const { getRole } = useRoles();
   const { can, canBulk, isUntouchable } = useUserGuards();
   const [searchParams] = useSearchParams();
+  const { preferences } = usePreferences();
 
   // Vào từ thẻ vai trò (/users?role=admin) thì lọc sẵn theo vai trò đó
   const roleParam = searchParams.get("role");
   const table = useUserTable(users, {
+    pageSize: preferences.pageSize,
     initialRole: roleParam && getRole(roleParam) ? roleParam : "all",
   });
+
   const selection = useSelection();
 
   const [drawerId, setDrawerId] = useState<string | null>(null);

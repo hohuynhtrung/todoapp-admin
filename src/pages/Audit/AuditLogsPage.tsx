@@ -14,11 +14,13 @@ import { eventsToCsv } from "@/utils/audit";
 import { downloadTextFile } from "@/utils/csv";
 import { plural } from "@/utils/format";
 import { useAuth } from "@/contexts/auth-context";
+import { usePreferences } from "@/contexts/preferences-context";
 
 export default function AuditLogsPage() {
   const { toast } = useToast();
   const { events } = useAudit();
-  const table = useAuditTable(events);
+  const { preferences } = usePreferences();
+  const table = useAuditTable(events, preferences.pageSize);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const { can } = useAuth();

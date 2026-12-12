@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useDismiss } from "@/hooks/useDismiss";
 
 export default function UserMenu() {
-  const { user, can, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -49,17 +49,15 @@ export default function UserMenu() {
             <p className="truncate text-[12px] text-muted">{user.email}</p>
           </div>
           <div className="pt-1.5">
-            {can("settings:view") && (
-              <Link
-                to="/settings"
-                role="menuitem"
-                onClick={close}
-                className={item}
-              >
-                <SettingsIcon width={18} height={18} className="text-muted" />
-                Settings
-              </Link>
-            )}
+            <Link
+              to="/settings"
+              role="menuitem"
+              onClick={close}
+              className={item}
+            >
+              <SettingsIcon width={18} height={18} className="text-muted" />
+              Settings
+            </Link>
             <button
               type="button"
               role="menuitem"

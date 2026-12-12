@@ -9,6 +9,7 @@ export const CATEGORY_META: Record<
   role: { label: "Role", tone: "violet" },
   permission: { label: "Permission", tone: "warning" },
   security: { label: "Security", tone: "danger" },
+  settings: { label: "Settings", tone: "neutral" }, // <-- thêm
 };
 
 export const CATEGORY_FILTER_OPTIONS: {
@@ -97,5 +98,30 @@ export const ACTION_META: Record<
     label: "2FA turned off",
     verb: "turned off two-factor authentication",
     category: "security",
+  },
+  "user.profile_update": {
+    label: "Profile updated",
+    verb: "updated their profile",
+    category: "user",
+  },
+  "security.password_change": {
+    label: "Password changed",
+    verb: "changed their password",
+    category: "security",
+  },
+  "security.two_factor_enabled": {
+    label: "2FA turned on",
+    verb: "turned on two-factor authentication",
+    category: "security",
+  },
+  "security.session_revoked": {
+    label: "Session revoked",
+    verb: "signed out of other devices",
+    category: "security",
+  },
+  "settings.update": {
+    label: "Settings changed",
+    verb: "changed the system settings",
+    category: "settings",
   },
 };

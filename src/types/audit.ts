@@ -4,6 +4,7 @@ export type AuditAction =
   | "user.lock"
   | "user.unlock"
   | "user.delete"
+  | "user.profile_update"
   | "role.create"
   | "role.update"
   | "role.delete"
@@ -13,9 +14,18 @@ export type AuditAction =
   | "security.sign_out"
   | "security.new_device"
   | "security.account_locked"
-  | "security.two_factor_disabled";
+  | "security.password_change"
+  | "security.two_factor_enabled"
+  | "security.two_factor_disabled"
+  | "security.session_revoked"
+  | "settings.update";
 
-export type AuditCategory = "user" | "role" | "permission" | "security";
+export type AuditCategory =
+  | "user"
+  | "role"
+  | "permission"
+  | "security"
+  | "settings";
 
 // Một dòng thay đổi: trường nào, giá trị trước, giá trị sau (null = không có)
 export type AuditChange = {
