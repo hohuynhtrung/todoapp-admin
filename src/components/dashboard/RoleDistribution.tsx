@@ -1,5 +1,5 @@
 import Card from "@/components/ui/Card";
-import type { RoleCount } from "@/data/dashboard.mock";
+import type { RoleCount } from "@/types/dashboard";
 
 // Mỗi vai trò một màu (theo thứ tự trong dữ liệu)
 const COLORS = [
@@ -8,10 +8,12 @@ const COLORS = [
   "bg-amber-300",
   "bg-sky-500",
   "bg-slate-300",
+  "bg-violet-400",
 ];
 
 export default function RoleDistribution({ data }: { data: RoleCount[] }) {
   const total = data.reduce((sum, r) => sum + r.count, 0);
+  const share = (count: number) => (total === 0 ? 0 : (count / total) * 100);
 
   return (
     <Card
@@ -19,7 +21,6 @@ export default function RoleDistribution({ data }: { data: RoleCount[] }) {
       description={`${total.toLocaleString("en-US")} users in total`}
       className="h-full"
     >
-      {/* Thanh tổng hợp */}
       <div
         className="flex h-2.5 overflow-hidden rounded-full bg-slate-100"
         aria-hidden="true"
@@ -28,7 +29,7 @@ export default function RoleDistribution({ data }: { data: RoleCount[] }) {
           <div
             key={r.role}
             className={COLORS[i % COLORS.length]}
-            style={{ width: `${(r.count / total) * 100}%` }}
+            style={{ width: `${share(r.count)}%` }}
           />
         ))}
       </div>
@@ -43,14 +44,14 @@ export default function RoleDistribution({ data }: { data: RoleCount[] }) {
               <span
                 className={`h-2.5 w-2.5 shrink-0 rounded-full ${COLORS[i % COLORS.length]}`}
               />
-              <span className="truncate">{r.role}</span>
+              <span className="truncate">{r.name}</span>
             </span>
             <span className="flex shrink-0 items-baseline gap-2">
               <span className="font-semibold">
                 {r.count.toLocaleString("en-US")}
               </span>
               <span className="w-12 text-right text-[12px] text-muted">
-                {((r.count / total) * 100).toFixed(1)}%
+                {share(r.count).toFixed(1)}%
               </span>
             </span>
           </li>

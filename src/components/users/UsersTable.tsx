@@ -131,7 +131,7 @@ export default function UsersTable({
             const isSelected = selected.has(user.id);
             const untouchable = isUntouchable(user);
             const hasAdminAccess =
-              (getRole(user.role)?.permissions.length ?? 0) > 0;
+              (getRole(user.role)?.permissionCount ?? 0) > 0;
             return (
               <tr
                 key={user.id}

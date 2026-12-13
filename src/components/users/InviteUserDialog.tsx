@@ -1,10 +1,9 @@
-import { useState, type FormEvent } from "react";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
-import type { InviteInput } from "@/hooks/useUsers";
-import type { Role } from "@/types/user";
+import { useRef, useState, type FormEvent } from "react";
+import type { InviteInput, Role } from "@/types/user";
 import { SUPER_ADMIN_ROLE_ID } from "@/config/roles";
 import { useRoles } from "@/contexts/roles-context";
 
@@ -14,7 +13,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Props = {
   onClose: () => void;
   // Trả về thông báo lỗi nếu mời không được, hoặc null nếu thành công (trang cha sẽ đóng hộp thoại)
-  onInvite: (input: InviteInput) => string | null;
+  onInvite: (input: InviteInput) => Promise<string | null>;
 };
 
 // Form tách riêng: mỗi lần mở hộp thoại là một form mới, nên không còn chữ cũ
@@ -24,17 +23,22 @@ function InviteForm({ onInvite }: Pick<Props, "onInvite">) {
   const [role, setRole] = useState<Role>("member");
   const [error, setError] = useState("");
 
+  const submitting = useRef(false);
+
   const assignable = roles
     .filter((r) => r.id !== SUPER_ADMIN_ROLE_ID)
     .map((r) => ({ value: r.id, label: r.name }));
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting.current) return;
     if (!EMAIL_PATTERN.test(email.trim())) {
       setError("Enter a valid email address.");
       return;
     }
-    setError(onInvite({ email, role }) ?? "");
+    submitting.current = true;
+    setError((await onInvite({ email, role })) ?? "");
+    submitting.current = false;
   };
 
   return (

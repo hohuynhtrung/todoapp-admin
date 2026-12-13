@@ -20,7 +20,7 @@ export default function UserMenu() {
   const handleSignOut = () => {
     close();
     navigate("/login", { replace: true }); // về thẳng trang đăng nhập, không nhớ trang cũ
-    signOut();
+    void signOut(); // thu hồi phiên ở server rồi xóa trạng thái đăng nhập
   };
 
   return (

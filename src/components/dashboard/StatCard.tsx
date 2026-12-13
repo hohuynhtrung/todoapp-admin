@@ -5,8 +5,8 @@ import Card from "@/components/ui/Card";
 type Props = {
   label: string;
   value: string;
-  delta: number; // % thay đổi so với kỳ trước (âm = giảm)
-  deltaNote?: string;
+  delta: number | null; // % thay đổi so với kỳ trước; null = không có số liệu để so sánh
+  deltaNote: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   invertTrend?: boolean; // true: giảm là tốt (ví dụ số lần đăng nhập thất bại)
 };
@@ -15,11 +15,11 @@ export default function StatCard({
   label,
   value,
   delta,
-  deltaNote = "vs last week",
+  deltaNote,
   icon: Icon,
   invertTrend = false,
 }: Props) {
-  const up = delta >= 0;
+  const up = (delta ?? 0) >= 0;
   const good = invertTrend ? !up : up;
   const Arrow = up ? ArrowUpIcon : ArrowDownIcon;
 
@@ -37,14 +37,14 @@ export default function StatCard({
         </span>
       </div>
       <p className="mt-4 flex items-center gap-1.5 text-[13px]">
-        <span
-          className={`inline-flex items-center gap-0.5 font-semibold ${
-            good ? "text-emerald-600" : "text-rose-600"
-          }`}
-        >
-          <Arrow width={14} height={14} />
-          {Math.abs(delta)}%
-        </span>
+        {delta !== null && (
+          <span
+            className={`inline-flex items-center gap-0.5 font-semibold ${good ? "text-emerald-600" : "text-rose-600"}`}
+          >
+            <Arrow width={14} height={14} />
+            {Math.abs(delta)}%
+          </span>
+        )}
         <span className="text-muted">{deltaNote}</span>
       </p>
     </Card>

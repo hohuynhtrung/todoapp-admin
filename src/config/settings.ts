@@ -1,4 +1,4 @@
-import type { SystemSettings } from "@/types/settings";
+import type { SystemSettings, UserPreferences } from "@/types/settings";
 
 export const SETTING_LABELS: Record<keyof SystemSettings, string> = {
   passwordMinLength: "Minimum password length",
@@ -42,3 +42,18 @@ export const FAILED_SIGN_IN_OPTIONS = options(
   (n) => `${n} attempts`,
 );
 export const PAGE_SIZE_OPTIONS = options([10, 20, 50], (n) => `${n} rows`);
+
+export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
+  passwordMinLength: 8,
+  passwordRequireNumber: true,
+  passwordRequireSymbol: false,
+  requireTwoFactorForAdmins: false,
+  sessionTimeoutMinutes: 480,
+  maxFailedSignIns: 5,
+};
+
+export const DEFAULT_PREFERENCES: UserPreferences = {
+  pageSize: 10,
+  emailSecurityAlerts: true,
+  emailWeeklySummary: false,
+};

@@ -1,5 +1,5 @@
 import Card from "@/components/ui/Card";
-import type { SignInPoint } from "@/data/dashboard.mock";
+import type { SignInPoint } from "@/types/dashboard";
 
 const TICKS = [1, 0.75, 0.5, 0.25, 0];
 

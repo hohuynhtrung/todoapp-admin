@@ -1,20 +1,21 @@
 import { createContext, useContext } from "react";
 import type { RoleColor, RoleDef } from "@/types/role";
 
-export type RoleInput = { name: string; description: string; color: RoleColor };
-export type RoleResult =
-  | { ok: true; role: RoleDef }
-  | { ok: false; error: string };
+export type RolesStatus = "idle" | "loading" | "ready" | "error";
+type RoleInput = { name: string; description: string; color: RoleColor };
 
 export type RolesContextValue = {
   roles: RoleDef[];
+  status: RolesStatus;
   getRole: (id: string) => RoleDef | undefined;
-  // copyFrom: id vai trò để sao chép danh sách quyền (null = bắt đầu không có quyền nào)
-  createRole: (input: RoleInput & { copyFrom: string | null }) => RoleResult;
-  updateRole: (id: string, input: RoleInput) => RoleResult;
-  deleteRole: (id: string) => void;
-  // changes: id vai trò → danh sách quyền mới
-  setPermissions: (changes: Record<string, string[]>) => void;
+  reload: () => void;
+  // Các hàm dưới ném ApiError khi server từ chối (trùng tên, vai trò đang có người dùng...)
+  createRole: (
+    input: RoleInput & { copyFrom: string | null },
+  ) => Promise<RoleDef>;
+  updateRole: (id: string, input: RoleInput) => Promise<RoleDef>;
+  deleteRole: (id: string) => Promise<void>;
+  savePermissions: (changes: Record<string, string[]>) => Promise<void>;
 };
 
 export const RolesContext = createContext<RolesContextValue | null>(null);

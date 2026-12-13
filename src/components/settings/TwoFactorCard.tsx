@@ -2,21 +2,20 @@ import { useState } from "react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useSettings } from "@/contexts/settings-context";
 import { useToast } from "@/contexts/toast-context";
+import DisableTwoFactorDialog from "./DisableTwoFactorDialog";
 import TwoFactorSetupDialog from "./TwoFactorSetupDialog";
 
 export default function TwoFactorCard() {
-  const { user, setTwoFactor } = useAuth();
+  const { user, updateUser } = useAuth();
   const { settings } = useSettings();
   const { toast } = useToast();
   const [setupOpen, setSetupOpen] = useState(false);
-  const [confirmOff, setConfirmOff] = useState(false);
+  const [disableOpen, setDisableOpen] = useState(false);
 
   if (!user) return null;
-
   const required = settings.requireTwoFactorForAdmins;
 
   return (
@@ -41,7 +40,7 @@ export default function TwoFactorCard() {
           <Button
             variant="secondary"
             disabled={required}
-            onClick={() => setConfirmOff(true)}
+            onClick={() => setDisableOpen(true)}
           >
             Turn off
           </Button>
@@ -60,28 +59,23 @@ export default function TwoFactorCard() {
       {setupOpen && (
         <TwoFactorSetupDialog
           onClose={() => setSetupOpen(false)}
-          onVerified={() => {
-            setTwoFactor(true);
+          onVerified={(next) => {
+            updateUser(next);
             setSetupOpen(false);
             toast("Two-factor authentication is on.");
           }}
         />
       )}
 
-      {confirmOff && (
-        <ConfirmDialog
-          title="Turn off two-factor authentication?"
-          confirmLabel="Turn off"
-          danger
-          onConfirm={() => {
-            setTwoFactor(false);
-            setConfirmOff(false);
+      {disableOpen && (
+        <DisableTwoFactorDialog
+          onClose={() => setDisableOpen(false)}
+          onDisabled={(next) => {
+            updateUser(next);
+            setDisableOpen(false);
             toast("Two-factor authentication is off.");
           }}
-          onClose={() => setConfirmOff(false)}
-        >
-          Your account will only be protected by your password.
-        </ConfirmDialog>
+        />
       )}
     </Card>
   );

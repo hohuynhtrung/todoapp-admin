@@ -3,7 +3,6 @@ import { CheckIcon } from "@/components/icons";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import TextField from "@/components/ui/TextField";
-import { useAuth } from "@/contexts/auth-context";
 import { useSettings } from "@/contexts/settings-context";
 import { useToast } from "@/contexts/toast-context";
 import {
@@ -11,6 +10,8 @@ import {
   passwordProblem,
   passwordStrength,
 } from "@/utils/password";
+import { getErrorMessage } from "@/api/errors";
+import { meApi } from "@/api/endpoints";
 
 const BAR_COLORS = [
   "bg-slate-200",
@@ -21,7 +22,6 @@ const BAR_COLORS = [
 ];
 
 export default function PasswordCard() {
-  const { changePassword } = useAuth();
   const { settings } = useSettings();
   const { toast } = useToast();
   const [current, setCurrent] = useState("");
@@ -51,16 +51,17 @@ export default function PasswordCard() {
 
     setSaving(true);
     setError("");
-    const result = await changePassword(current, next);
-    setSaving(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
+    try {
+      await meApi.changePassword(current, next);
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+      toast("Password changed. Other devices were signed out.");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
-    setCurrent("");
-    setNext("");
-    setConfirm("");
-    toast("Password changed.");
   };
 
   const clearError = () => setError("");

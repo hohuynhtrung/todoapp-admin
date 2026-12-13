@@ -1,30 +1,38 @@
-import { useMemo, useState } from "react";
-import type { AuditCategory, AuditEvent } from "@/types/audit";
-import { filterEvents, sortEvents, type AuditOrder } from "@/utils/audit";
+import { useState } from "react";
+import { TZ_OFFSET, auditApi, type AuditQuery } from "@/api/endpoints";
+import type { AuditCategory } from "@/types/audit";
+import type { AuditOrder } from "@/utils/audit";
+import { useDebouncedValue } from "./useDebouncedValue";
+import { useQuery } from "./useQuery";
 
-export function useAuditTable(events: AuditEvent[], pageSize = 10) {
+export function useAuditList(pageSize: number) {
   const [query, setQueryState] = useState("");
   const [category, setCategoryState] = useState<AuditCategory | "all">("all");
-  const [actor, setActorState] = useState("all");
+  const [actor, setActorState] = useState("all"); // id người thực hiện, hoặc "system"
   const [from, setFromState] = useState("");
   const [to, setToState] = useState("");
   const [order, setOrder] = useState<AuditOrder>("newest");
   const [requestedPage, setPage] = useState(1);
+  const debouncedQuery = useDebouncedValue(query, 300);
 
-  const filtered = useMemo(
-    () =>
-      sortEvents(
-        filterEvents(events, { query, category, actor, from, to }),
-        order,
-      ),
-    [events, query, category, actor, from, to, order],
-  );
+  // Bộ lọc dùng chung cho danh sách và xuất CSV
+  const filters: Omit<AuditQuery, "page" | "pageSize"> = {
+    q: debouncedQuery.trim(),
+    category: category === "all" ? undefined : category,
+    actor: actor === "all" ? undefined : actor,
+    from: from || undefined,
+    to: to || undefined,
+    tzOffset: TZ_OFFSET,
+    order,
+  };
+  const params: AuditQuery = { ...filters, page: requestedPage, pageSize };
+  const result = useQuery(JSON.stringify(params), () => auditApi.list(params));
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const page = Math.min(requestedPage, totalPages);
-  const rows = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const total = result.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (result.data && !result.loading && requestedPage > totalPages)
+    setPage(totalPages);
 
-  // Đổi bộ lọc thì quay về trang 1
   const resetPage = () => setPage(1);
   const setQuery = (v: string) => {
     setQueryState(v);
@@ -46,7 +54,6 @@ export function useAuditTable(events: AuditEvent[], pageSize = 10) {
     setToState(v);
     resetPage();
   };
-
   const clearFilters = () => {
     setQueryState("");
     setCategoryState("all");
@@ -55,7 +62,6 @@ export function useAuditTable(events: AuditEvent[], pageSize = 10) {
     setToState("");
     resetPage();
   };
-
   const toggleOrder = () =>
     setOrder((prev) => (prev === "newest" ? "oldest" : "newest"));
 
@@ -79,12 +85,16 @@ export function useAuditTable(events: AuditEvent[], pageSize = 10) {
       to !== "",
     order,
     toggleOrder,
-    page,
+    page: Math.min(requestedPage, totalPages),
     setPage,
     pageSize,
     totalPages,
-    total: filtered.length,
-    rows,
-    filtered, // toàn bộ sự kiện đang lọc (dùng cho Export CSV)
+    total,
+    rows: result.data?.items ?? [],
+    filters,
+    data: result.data,
+    loading: result.loading,
+    error: result.error,
+    reload: result.reload,
   };
 }

@@ -1,14 +1,11 @@
 import { Link } from "react-router-dom";
 import { AlertIcon } from "@/components/icons";
 import { useAuth } from "@/contexts/auth-context";
-import { useSettings } from "@/contexts/settings-context";
 
+// Server báo twoFactorRequired khi chính sách bắt buộc 2FA mà người này chưa bật
 export default function TwoFactorBanner() {
   const { user } = useAuth();
-  const { settings } = useSettings();
-
-  if (!user || user.twoFactor || !settings.requireTwoFactorForAdmins)
-    return null;
+  if (!user?.twoFactorRequired) return null;
 
   return (
     <div
@@ -17,8 +14,8 @@ export default function TwoFactorBanner() {
     >
       <AlertIcon width={18} height={18} className="shrink-0" />
       <p className="min-w-0 flex-1">
-        Your organization requires two-factor authentication for the admin
-        console.
+        Your organization requires two-factor authentication. Turn it on to keep
+        using the admin console.
       </p>
       <Link to="/settings?tab=security" className="font-semibold underline">
         Set it up now

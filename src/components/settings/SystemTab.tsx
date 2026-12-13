@@ -13,6 +13,7 @@ import { useSettings } from "@/contexts/settings-context";
 import { useToast } from "@/contexts/toast-context";
 import type { SystemSettings } from "@/types/settings";
 import SettingRow from "./SettingRow";
+import { getErrorMessage } from "@/api/errors";
 
 export default function SystemTab() {
   const { can } = useAuth();
@@ -32,9 +33,18 @@ export default function SystemTab() {
     setDraft((prev) => ({ ...prev, [key]: value }));
   }
 
-  const handleSave = () => {
-    updateSettings(draft);
-    toast("Settings saved.");
+  const handleSave = async () => {
+    const patch: Partial<SystemSettings> = {};
+    for (const key of Object.keys(draft) as (keyof SystemSettings)[]) {
+      if (draft[key] !== settings[key])
+        (patch as Record<string, number | boolean>)[key] = draft[key];
+    }
+    try {
+      await updateSettings(patch);
+      toast("Settings saved.");
+    } catch (err) {
+      toast(getErrorMessage(err), "error");
+    }
   };
 
   return (
@@ -135,7 +145,7 @@ export default function SystemTab() {
           >
             Discard
           </Button>
-          <Button disabled={!dirty} onClick={handleSave}>
+          <Button disabled={!dirty} onClick={() => void handleSave()}>
             Save changes
           </Button>
         </div>

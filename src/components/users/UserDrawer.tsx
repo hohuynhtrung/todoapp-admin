@@ -141,7 +141,7 @@ export default function UserDrawer({
             </p>
             {can("roles:view") && (
               <p className="mt-1 text-[13px] text-muted">
-                {currentRole?.permissions.length ?? 0} permissions ·{" "}
+                {currentRole?.permissionCount ?? 0} permissions ·{" "}
                 <Link
                   to="/roles"
                   className="font-medium text-brand-600 hover:underline"

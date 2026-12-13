@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { PAGE_SIZE_OPTIONS } from "@/config/settings";
-import { DEFAULT_PREFERENCES } from "@/data/settings.mock";
+import { PAGE_SIZE_OPTIONS, DEFAULT_PREFERENCES } from "@/config/settings";
 import type { UserPreferences } from "@/types/settings";
 import { PreferencesContext } from "./preferences-context";
 

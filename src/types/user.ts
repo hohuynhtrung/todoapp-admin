@@ -1,5 +1,6 @@
 export type Role = string;
 export type UserStatus = "active" | "pending" | "locked";
+export type InviteInput = { email: string; role: Role };
 
 export type AdminUser = {
   id: string;

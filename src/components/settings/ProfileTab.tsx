@@ -8,9 +8,11 @@ import { PERMISSION_GROUPS } from "@/config/permissions";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/contexts/toast-context";
 import { formatDate } from "@/utils/format";
+import { getErrorMessage } from "@/api/errors";
+import { meApi } from "@/api/endpoints";
 
 export default function ProfileTab() {
-  const { user, roleName, permissions, updateProfile } = useAuth();
+  const { user, roleName, permissions, updateUser } = useAuth();
   const { toast } = useToast();
   const [name, setName] = useState(user?.name ?? "");
   const [error, setError] = useState("");
@@ -19,15 +21,21 @@ export default function ProfileTab() {
 
   const dirty = name.trim() !== user.name;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const result = updateProfile({ name });
-    if (!result.ok) {
-      setError(result.error);
+    const trimmed = name.trim();
+    if (trimmed.length < 2) {
+      setError("Name must be at least 2 characters.");
       return;
     }
-    setError("");
-    toast("Profile updated.");
+    try {
+      const { user: next } = await meApi.updateProfile(trimmed);
+      updateUser(next);
+      setError("");
+      toast("Profile updated.");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
   };
 
   // Chỉ liệt kê các nhóm quyền mà người này có ít nhất một quyền

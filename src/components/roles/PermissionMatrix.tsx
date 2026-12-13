@@ -14,7 +14,7 @@ type Props = {
   roles: RoleDef[];
   userCounts: Record<string, number>;
   readOnly: boolean; // không có quyền roles:manage
-  onSave: (changes: Record<string, string[]>) => void;
+  onSave: (changes: Record<string, string[]>) => Promise<boolean>; // true = đã lưu
 };
 
 const labelOf = (key: string) => PERMISSIONS_BY_KEY[key]?.label ?? key;
@@ -59,10 +59,10 @@ export default function PermissionMatrix({
     return null;
   };
 
-  const handleSave = () => {
-    onSave(draft.payload());
-    draft.discard();
+  const handleSave = async () => {
+    const saved = await onSave(draft.payload());
     setConfirming(false);
+    if (saved) draft.discard(); // lưu lỗi thì giữ bản nháp để người dùng thử lại
   };
 
   return (

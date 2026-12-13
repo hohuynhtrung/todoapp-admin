@@ -1,44 +1,41 @@
-import { useMemo, useState } from "react";
+import { getErrorMessage } from "@/api/errors";
+import { auditApi } from "@/api/endpoints";
 import { ClipboardListIcon, DownloadIcon } from "@/components/icons";
 import AuditDrawer from "@/components/audit/AuditDrawer";
 import AuditTable from "@/components/audit/AuditTable";
 import AuditToolbar from "@/components/audit/AuditToolbar";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
+import LoadingBlock from "@/components/ui/LoadingBlock";
 import PageHeader from "@/components/ui/PageHeader";
 import Pagination from "@/components/ui/Pagination";
-import { useAudit } from "@/contexts/audit-context";
-import { useToast } from "@/contexts/toast-context";
-import { useAuditTable } from "@/hooks/useAuditTable";
-import { eventsToCsv } from "@/utils/audit";
-import { downloadTextFile } from "@/utils/csv";
-import { plural } from "@/utils/format";
 import { useAuth } from "@/contexts/auth-context";
 import { usePreferences } from "@/contexts/preferences-context";
+import { useToast } from "@/contexts/toast-context";
+import { useAuditList } from "@/hooks/useAuditList";
+import { useQuery } from "@/hooks/useQuery";
+import { useState } from "react";
+import { plural } from "@/utils/format";
 
 export default function AuditLogsPage() {
   const { toast } = useToast();
-  const { events } = useAudit();
+  const { can } = useAuth();
   const { preferences } = usePreferences();
-  const table = useAuditTable(events, preferences.pageSize);
+  const list = useAuditList(preferences.pageSize);
+  const actors = useQuery("audit-actors", () => auditApi.actors());
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const { can } = useAuth();
+  const selected = list.rows.find((e) => e.id === selectedId) ?? null;
 
-  const actors = useMemo(
-    () =>
-      [...new Set(events.map((e) => e.actor.name))].sort((a, b) =>
-        a.localeCompare(b),
-      ),
-    [events],
-  );
-  const selected = events.find((e) => e.id === selectedId) ?? null;
-
-  // Xuất đúng các sự kiện đang lọc (mọi trang), không chỉ trang đang xem
-  const handleExport = () => {
-    const today = new Date().toISOString().slice(0, 10);
-    downloadTextFile(`audit-logs-${today}.csv`, eventsToCsv(table.filtered));
-    toast(`Exported ${plural(table.filtered.length, "event")}.`);
+  // Server xuất đúng các sự kiện đang lọc (mọi trang, tối đa 10.000 dòng)
+  const handleExport = async () => {
+    try {
+      await auditApi.exportCsv(list.filters);
+      toast(`Exported ${plural(list.total, "event")}.`);
+    } catch (err) {
+      toast(getErrorMessage(err), "error");
+    }
   };
 
   return (
@@ -51,8 +48,8 @@ export default function AuditLogsPage() {
             <Button
               variant="secondary"
               icon={<DownloadIcon width={18} height={18} />}
-              disabled={table.total === 0}
-              onClick={handleExport}
+              disabled={list.total === 0}
+              onClick={() => void handleExport()}
             >
               Export CSV
             </Button>
@@ -63,53 +60,68 @@ export default function AuditLogsPage() {
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
         <div className="border-b border-line p-4">
           <AuditToolbar
-            query={table.query}
-            onQueryChange={table.setQuery}
-            category={table.category}
-            onCategoryChange={table.setCategory}
-            actor={table.actor}
-            actors={actors}
-            onActorChange={table.setActor}
-            from={table.from}
-            onFromChange={table.setFrom}
-            to={table.to}
-            onToChange={table.setTo}
-            hasFilters={table.hasFilters}
-            onClear={table.clearFilters}
+            query={list.query}
+            onQueryChange={list.setQuery}
+            category={list.category}
+            onCategoryChange={list.setCategory}
+            actor={list.actor}
+            actors={actors.data ?? []}
+            onActorChange={list.setActor}
+            from={list.from}
+            onFromChange={list.setFrom}
+            to={list.to}
+            onToChange={list.setTo}
+            hasFilters={list.hasFilters}
+            onClear={list.clearFilters}
           />
         </div>
 
-        {table.total === 0 ? (
+        {list.error ? (
+          <ErrorState
+            message={getErrorMessage(list.error)}
+            onRetry={list.reload}
+          />
+        ) : list.data === null ? (
+          <LoadingBlock />
+        ) : list.total === 0 ? (
           <EmptyState
             icon={ClipboardListIcon}
             title="No events found"
             description={
-              table.hasFilters
+              list.hasFilters
                 ? "Try different filters or a wider date range."
                 : "Nothing has been recorded yet."
             }
             action={
-              table.hasFilters && (
-                <Button variant="secondary" onClick={table.clearFilters}>
+              list.hasFilters && (
+                <Button variant="secondary" onClick={list.clearFilters}>
                   Clear filters
                 </Button>
               )
             }
           />
         ) : (
-          <AuditTable
-            rows={table.rows}
-            order={table.order}
-            onToggleOrder={table.toggleOrder}
-            onOpen={(event) => setSelectedId(event.id)}
-          />
+          <div
+            className={
+              list.loading
+                ? "opacity-60 transition-opacity"
+                : "transition-opacity"
+            }
+          >
+            <AuditTable
+              rows={list.rows}
+              order={list.order}
+              onToggleOrder={list.toggleOrder}
+              onOpen={(event) => setSelectedId(event.id)}
+            />
+          </div>
         )}
 
         <Pagination
-          page={table.page}
-          pageSize={table.pageSize}
-          total={table.total}
-          onPageChange={table.setPage}
+          page={list.page}
+          pageSize={list.pageSize}
+          total={list.total}
+          onPageChange={list.setPage}
         />
       </div>
 

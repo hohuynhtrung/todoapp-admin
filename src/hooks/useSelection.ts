@@ -1,28 +1,42 @@
 import { useState } from "react";
 
-export function useSelection() {
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+export function useSelection<T extends { id: string }>() {
+  const [items, setItems] = useState<Map<string, T>>(() => new Map());
 
-  const toggle = (id: string) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+  const toggle = (item: T) =>
+    setItems((prev) => {
+      const next = new Map(prev);
+      if (next.has(item.id)) next.delete(item.id);
+      else next.set(item.id, item);
       return next;
     });
 
-  const setMany = (ids: string[], on: boolean) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      for (const id of ids) {
-        if (on) next.add(id);
-        else next.delete(id);
+  const setMany = (list: T[], on: boolean) =>
+    setItems((prev) => {
+      const next = new Map(prev);
+      for (const item of list) {
+        if (on) next.set(item.id, item);
+        else next.delete(item.id);
       }
       return next;
     });
 
-  const deselect = (ids: string[]) => setMany(ids, false);
-  const clear = () => setSelected(new Set());
+  const deselect = (ids: string[]) =>
+    setItems((prev) => {
+      const next = new Map(prev);
+      for (const id of ids) next.delete(id);
+      return next;
+    });
 
-  return { selected, toggle, setMany, deselect, clear };
+  const clear = () => setItems(new Map());
+
+  return {
+    ids: new Set(items.keys()),
+    items: [...items.values()],
+    size: items.size,
+    toggle,
+    setMany,
+    deselect,
+    clear,
+  };
 }

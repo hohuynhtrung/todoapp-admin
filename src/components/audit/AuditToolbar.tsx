@@ -8,8 +8,8 @@ type Props = {
   onQueryChange: (value: string) => void;
   category: AuditCategory | "all";
   onCategoryChange: (value: AuditCategory | "all") => void;
-  actor: string;
-  actors: string[];
+  actor: string; // id người thực hiện, "system" hoặc "all"
+  actors: { id: string; name: string }[];
   onActorChange: (value: string) => void;
   from: string;
   onFromChange: (value: string) => void;
@@ -39,7 +39,7 @@ export default function AuditToolbar({
 }: Props) {
   const actorOptions = [
     { value: "all", label: "All actors" },
-    ...actors.map((name) => ({ value: name, label: name })),
+    ...actors.map((a) => ({ value: a.id, label: a.name })),
   ];
 
   return (

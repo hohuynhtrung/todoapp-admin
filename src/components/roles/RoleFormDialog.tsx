@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import SelectField from "@/components/ui/SelectField";
@@ -20,7 +20,7 @@ type Props = {
   roles: RoleDef[];
   onClose: () => void;
   // Trả về thông báo lỗi nếu không lưu được, hoặc null nếu thành công (trang cha sẽ đóng hộp thoại)
-  onSubmit: (values: RoleFormValues) => string | null;
+  onSubmit: (values: RoleFormValues) => Promise<string | null>;
 };
 
 // Form tách riêng: mỗi lần mở hộp thoại là một form mới
@@ -30,16 +30,25 @@ function RoleForm({ role, roles, onSubmit }: Omit<Props, "onClose">) {
   const [color, setColor] = useState<RoleColor>(role?.color ?? "orange");
   const [copyFrom, setCopyFrom] = useState(""); // "" = bắt đầu không có quyền nào
   const [error, setError] = useState("");
+  const submitting = useRef(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting.current) return;
     if (name.trim().length === 0) {
       setError("Enter a role name.");
       return;
     }
+    submitting.current = true;
     setError(
-      onSubmit({ name, description, color, copyFrom: copyFrom || null }) ?? "",
+      (await onSubmit({
+        name,
+        description,
+        color,
+        copyFrom: copyFrom || null,
+      })) ?? "",
     );
+    submitting.current = false;
   };
 
   return (

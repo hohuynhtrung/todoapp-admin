@@ -1,6 +1,6 @@
 import { AlertIcon, LockIcon, UserPlusIcon } from "@/components/icons";
 import Card from "@/components/ui/Card";
-import type { AttentionItem } from "@/data/dashboard.mock";
+import type { AttentionItem } from "@/types/dashboard";
 
 const TONES = {
   danger: { box: "bg-rose-50 text-rose-600", icon: AlertIcon },

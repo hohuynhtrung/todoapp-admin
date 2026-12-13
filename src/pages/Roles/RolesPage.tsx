@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { getErrorMessage } from "@/api/errors";
 import { PlusIcon } from "@/components/icons";
 import PermissionMatrix from "@/components/roles/PermissionMatrix";
 import RoleCard from "@/components/roles/RoleCard";
@@ -8,52 +9,69 @@ import RoleFormDialog, {
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PageHeader from "@/components/ui/PageHeader";
+import { useAuth } from "@/contexts/auth-context";
 import { useRoles } from "@/contexts/roles-context";
 import { useToast } from "@/contexts/toast-context";
-import { useUsers } from "@/hooks/useUsers";
 import type { RoleDef } from "@/types/role";
 import { plural } from "@/utils/format";
-import { useAuth } from "@/contexts/auth-context";
 
 type FormState = { role?: RoleDef } | null; // { } = tạo mới, { role } = sửa
 
 export default function RolesPage() {
   const { toast } = useToast();
-  const { roles, createRole, updateRole, deleteRole, setPermissions } =
+  const { can, refreshMe } = useAuth();
+  const { roles, createRole, updateRole, deleteRole, savePermissions } =
     useRoles();
-  const { users } = useUsers();
+  const canManage = can("roles:manage");
 
   const [form, setForm] = useState<FormState>(null);
   const [deleting, setDeleting] = useState<RoleDef | null>(null);
 
-  const { can } = useAuth();
-  const canManage = can("roles:manage");
+  const userCounts = useMemo(
+    () => Object.fromEntries(roles.map((r) => [r.id, r.userCount])),
+    [roles],
+  );
 
-  const userCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const u of users) counts[u.role] = (counts[u.role] ?? 0) + 1;
-    return counts;
-  }, [users]);
-
-  const handleSubmit = (values: RoleFormValues) => {
-    if (form?.role) {
-      const result = updateRole(form.role.id, values);
-      if (!result.ok) return result.error;
-      toast(`Role “${result.role.name}” updated.`);
-    } else {
-      const result = createRole(values);
-      if (!result.ok) return result.error;
-      toast(`Role “${result.role.name}” created.`);
+  const handleSubmit = async (values: RoleFormValues) => {
+    try {
+      if (form?.role) {
+        const role = await updateRole(form.role.id, values);
+        toast(`Role “${role.name}” updated.`);
+      } else {
+        const role = await createRole(values);
+        toast(`Role “${role.name}” created.`);
+      }
+      setForm(null);
+      return null;
+    } catch (err) {
+      return getErrorMessage(err);
     }
-    setForm(null);
-    return null;
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleting) return;
-    deleteRole(deleting.id);
-    toast(`Role “${deleting.name}” deleted.`);
+    const target = deleting;
     setDeleting(null);
+    try {
+      await deleteRole(target.id);
+      toast(`Role “${target.name}” deleted.`);
+    } catch (err) {
+      toast(getErrorMessage(err), "error");
+    }
+  };
+
+  const handleSavePermissions = async (changes: Record<string, string[]>) => {
+    try {
+      await savePermissions(changes);
+      await refreshMe(); // nếu vừa đổi quyền của chính vai trò mình, giao diện cập nhật ngay
+      toast(
+        `Permissions updated for ${plural(Object.keys(changes).length, "role")}.`,
+      );
+      return true;
+    } catch (err) {
+      toast(getErrorMessage(err), "error");
+      return false;
+    }
   };
 
   return (
@@ -78,7 +96,7 @@ export default function RolesPage() {
           <RoleCard
             key={role.id}
             role={role}
-            userCount={userCounts[role.id] ?? 0}
+            userCount={role.userCount}
             canManage={canManage}
             onEdit={() => setForm({ role })}
             onDelete={() => setDeleting(role)}
@@ -91,12 +109,7 @@ export default function RolesPage() {
           roles={roles}
           userCounts={userCounts}
           readOnly={!canManage}
-          onSave={(changes) => {
-            setPermissions(changes);
-            toast(
-              `Permissions updated for ${plural(Object.keys(changes).length, "role")}.`,
-            );
-          }}
+          onSave={handleSavePermissions}
         />
       </div>
 
@@ -114,7 +127,7 @@ export default function RolesPage() {
           title="Delete role?"
           confirmLabel="Delete"
           danger
-          onConfirm={handleDelete}
+          onConfirm={() => void handleDelete()}
           onClose={() => setDeleting(null)}
         >
           The role <strong className="text-ink">{deleting.name}</strong> and its

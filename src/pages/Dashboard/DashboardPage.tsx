@@ -1,3 +1,5 @@
+import { getErrorMessage } from "@/api/errors";
+import { dashboardApi } from "@/api/endpoints";
 import {
   ActivityIcon,
   LockIcon,
@@ -11,17 +13,18 @@ import RoleDistribution from "@/components/dashboard/RoleDistribution";
 import SignInsChart from "@/components/dashboard/SignInsChart";
 import StatCard from "@/components/dashboard/StatCard";
 import Button from "@/components/ui/Button";
+import ErrorState from "@/components/ui/ErrorState";
+import LoadingBlock from "@/components/ui/LoadingBlock";
 import PageHeader from "@/components/ui/PageHeader";
-import {
-  attention,
-  recentActivity,
-  roleDistribution,
-  signIns,
-} from "@/data/dashboard.mock";
 import { useAuth } from "@/contexts/auth-context";
+import { useQuery } from "@/hooks/useQuery";
 
 export default function DashboardPage() {
   const { can } = useAuth();
+  const { data, error, reload } = useQuery("dashboard", () =>
+    dashboardApi.get(),
+  );
+
   return (
     <>
       <PageHeader
@@ -36,49 +39,59 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total users"
-          value="1,284"
-          delta={12.5}
-          icon={UsersIcon}
-        />
-        <StatCard
-          label="Active sessions"
-          value="342"
-          delta={4.1}
-          icon={ActivityIcon}
-        />
-        <StatCard
-          label="Admins"
-          value="15"
-          delta={0}
-          deltaNote="no change"
-          icon={ShieldIcon}
-        />
-        <StatCard
-          label="Failed sign-ins (24h)"
-          value="17"
-          delta={-8.3}
-          invertTrend
-          deltaNote="vs yesterday"
-          icon={LockIcon}
-        />
-      </div>
+      {error ? (
+        <ErrorState message={getErrorMessage(error)} onRetry={reload} />
+      ) : !data ? (
+        <LoadingBlock />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Total users"
+              value={data.stats.totalUsers.value.toLocaleString("en-US")}
+              delta={data.stats.totalUsers.deltaPct}
+              deltaNote="vs last week"
+              icon={UsersIcon}
+            />
+            <StatCard
+              label="Active sessions"
+              value={data.stats.activeSessions.value.toLocaleString("en-US")}
+              delta={data.stats.activeSessions.deltaPct}
+              deltaNote="signed-in devices"
+              icon={ActivityIcon}
+            />
+            <StatCard
+              label="Admins"
+              value={data.stats.admins.value.toLocaleString("en-US")}
+              delta={data.stats.admins.deltaPct}
+              deltaNote="with console access"
+              icon={ShieldIcon}
+            />
+            <StatCard
+              label="Failed sign-ins (24h)"
+              value={data.stats.failedSignIns24h.value.toLocaleString("en-US")}
+              delta={data.stats.failedSignIns24h.deltaPct}
+              deltaNote="vs previous 24h"
+              invertTrend
+              icon={LockIcon}
+            />
+          </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <SignInsChart data={signIns} />
-        </div>
-        <RoleDistribution data={roleDistribution} />
-      </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <SignInsChart data={data.signIns} />
+            </div>
+            <RoleDistribution data={data.roleDistribution} />
+          </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <RecentActivity items={recentActivity} />
-        </div>
-        <AttentionList items={attention} />
-      </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <RecentActivity items={data.recentActivity} />
+            </div>
+            <AttentionList items={data.attention} />
+          </div>
+        </>
+      )}
     </>
   );
 }
