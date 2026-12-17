@@ -32,6 +32,11 @@ const MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: "Please check what you entered and try again.",
   TOO_MANY_REQUESTS:
     "Too many attempts. Please wait a few minutes and try again.",
+  CONTENT_NOT_FOUND: "That item no longer exists.",
+  ALREADY_REDACTED: "This item is already hidden.",
+  NOT_REDACTED: "This item isn’t hidden.",
+  CHANGED_BY_OWNER:
+    "The owner has edited this item since it was hidden, so the original can’t be restored.",
 };
 
 export function getErrorMessage(

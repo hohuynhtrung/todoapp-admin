@@ -2,6 +2,7 @@ import type { ComponentType, SVGProps } from "react";
 import {
   ClipboardListIcon,
   DashboardIcon,
+  FileTextIcon,
   KeyIcon,
   SettingsIcon,
   ShieldIcon,
@@ -42,6 +43,17 @@ export const NAV_GROUPS: NavGroup[] = [
         to: "/permissions",
         icon: KeyIcon,
         permission: "roles:view",
+      },
+    ],
+  },
+  {
+    title: "Moderation",
+    items: [
+      {
+        label: "User content",
+        to: "/content",
+        icon: FileTextIcon,
+        permission: "content:view",
       },
     ],
   },

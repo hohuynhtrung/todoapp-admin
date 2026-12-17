@@ -9,7 +9,8 @@ export const CATEGORY_META: Record<
   role: { label: "Role", tone: "violet" },
   permission: { label: "Permission", tone: "warning" },
   security: { label: "Security", tone: "danger" },
-  settings: { label: "Settings", tone: "neutral" }, // <-- thêm
+  settings: { label: "Settings", tone: "neutral" },
+  content: { label: "Content", tone: "orange" },
 };
 
 export const CATEGORY_FILTER_OPTIONS: {
@@ -123,5 +124,25 @@ export const ACTION_META: Record<
     label: "Settings changed",
     verb: "changed the system settings",
     category: "settings",
+  },
+  "content.view": {
+    label: "Content viewed",
+    verb: "viewed",
+    category: "content",
+  },
+  "content.redact": {
+    label: "Content hidden",
+    verb: "hid",
+    category: "content",
+  },
+  "content.restore": {
+    label: "Content restored",
+    verb: "restored",
+    category: "content",
+  },
+  "content.delete": {
+    label: "Content deleted",
+    verb: "deleted",
+    category: "content",
   },
 };

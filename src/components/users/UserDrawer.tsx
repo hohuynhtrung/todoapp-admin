@@ -173,6 +173,16 @@ export default function UserDrawer({
                 {formatDate(user.createdAt)}
               </DetailRow>
             </dl>
+            {can("content:view") && (
+              <p className="mt-3 text-[13px]">
+                <Link
+                  to={`/content?owner=${user.id}`}
+                  className="font-medium text-brand-600 hover:underline"
+                >
+                  View this user’s content
+                </Link>
+              </p>
+            )}
           </section>
         </>
       )}

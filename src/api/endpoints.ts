@@ -1,10 +1,17 @@
+import { download, request } from "./client";
 import type { AuditCategory, AuditEvent } from "@/types/audit";
 import type { BulkResult, Me, Paged } from "@/types/api";
 import type { DashboardData } from "@/types/dashboard";
 import type { RoleColor, RoleDef } from "@/types/role";
 import type { AuthSession, SystemSettings } from "@/types/settings";
 import type { AdminUser, UserStatus } from "@/types/user";
-import { download, request } from "./client";
+import type {
+  ContentPage,
+  ProjectDetail,
+  ProjectItem,
+  TaskDetail,
+  TaskItem,
+} from "@/types/content";
 
 // Chênh lệch múi giờ của trình duyệt (phút), để server chia ngày đúng theo giờ của bạn
 export const TZ_OFFSET = new Date().getTimezoneOffset();
@@ -162,4 +169,52 @@ export const settingsApi = {
 export const dashboardApi = {
   get: () =>
     request<DashboardData>("/dashboard", { query: { tzOffset: TZ_OFFSET } }),
+};
+
+export type ContentKind = "tasks" | "projects";
+export type ModerationAction = "redact" | "restore" | "delete";
+
+export type ContentTasksQuery = {
+  q: string;
+  owner?: string;
+  project?: string;
+  status?: "open" | "completed";
+  priority?: number;
+  moderated?: "true" | "false";
+  sort: "newest" | "oldest";
+  page: number;
+  pageSize: number;
+};
+
+export type ContentProjectsQuery = {
+  q: string;
+  owner?: string;
+  moderated?: "true" | "false";
+  sort: "newest" | "oldest";
+  page: number;
+  pageSize: number;
+};
+
+export const contentApi = {
+  tasks: (query: ContentTasksQuery) =>
+    request<ContentPage<TaskItem>>("/content/tasks", { query }),
+  projects: (query: ContentProjectsQuery) =>
+    request<ContentPage<ProjectItem>>("/content/projects", { query }),
+  task: (id: string) =>
+    request<{ item: TaskDetail }>(`/content/tasks/${id}`).then((r) => r.item),
+  project: (id: string) =>
+    request<{ item: ProjectDetail }>(`/content/projects/${id}`).then(
+      (r) => r.item,
+    ),
+  // reason bắt buộc với "redact" và "delete" (chủ sở hữu sẽ đọc được lý do này)
+  moderate: (
+    kind: ContentKind,
+    id: string,
+    action: ModerationAction,
+    reason?: string,
+  ) =>
+    request<null>(`/content/${kind}/${id}/${action}`, {
+      method: "POST",
+      body: reason === undefined ? {} : { reason },
+    }),
 };

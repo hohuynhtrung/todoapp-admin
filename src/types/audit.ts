@@ -18,14 +18,19 @@ export type AuditAction =
   | "security.two_factor_enabled"
   | "security.two_factor_disabled"
   | "security.session_revoked"
-  | "settings.update";
+  | "settings.update"
+  | "content.view"
+  | "content.redact"
+  | "content.restore"
+  | "content.delete";
 
 export type AuditCategory =
   | "user"
   | "role"
   | "permission"
   | "security"
-  | "settings";
+  | "settings"
+  | "content";
 
 // Một dòng thay đổi: trường nào, giá trị trước, giá trị sau (null = không có)
 export type AuditChange = {

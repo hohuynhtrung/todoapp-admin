@@ -1,9 +1,11 @@
+import { useNavigate } from "react-router-dom";
 import {
   EyeIcon,
   LockIcon,
   MailIcon,
   TrashIcon,
   UnlockIcon,
+  FileTextIcon,
 } from "@/components/icons";
 import ActionMenu, { type MenuItem } from "@/components/ui/ActionMenu";
 import { useUserGuards } from "@/hooks/useUserGuards";
@@ -16,6 +18,7 @@ type Props = {
 };
 
 export default function UserRowMenu({ user, onAction }: Props) {
+  const navigate = useNavigate();
   const { can, isUntouchable, isSelf } = useUserGuards();
   const untouchable = isUntouchable(user);
   const hint = untouchable
@@ -33,6 +36,14 @@ export default function UserRowMenu({ user, onAction }: Props) {
       onClick: () => onAction("view", user),
     },
   ];
+
+  if (can("content:view")) {
+    items.push({
+      label: "View content",
+      icon: <FileTextIcon {...icon} />,
+      onClick: () => navigate(`/content?owner=${user.id}`),
+    });
+  }
 
   if (user.status === "pending" && can("users:invite")) {
     items.push({

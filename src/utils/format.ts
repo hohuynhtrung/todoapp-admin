@@ -30,3 +30,11 @@ export function formatRelativeTime(iso: string | null, now = Date.now()) {
 
 export const plural = (n: number, word: string) =>
   `${n} ${n === 1 ? word : `${word}s`}`;
+
+// "2026-12-14" (chỉ có ngày) -> "Dec 14, 2026", không bị lệch múi giờ
+export const formatDay = (day: string) =>
+  new Date(`${day}T00:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });

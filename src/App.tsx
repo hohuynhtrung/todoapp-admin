@@ -17,6 +17,7 @@ import PermissionsPage from "@/pages/Permissions/PermissionsPage";
 import RolesPage from "@/pages/Roles/RolesPage";
 import SettingsPage from "@/pages/Settings/SettingsPage";
 import UsersPage from "@/pages/Users/UsersPage";
+import ContentPage from "@/pages/Content/ContentPage";
 
 // Dữ liệu nền theo từng người dùng: đổi người đăng nhập thì provider được tạo lại từ đầu
 function DataProviders({ children }: { children: ReactNode }) {
@@ -78,6 +79,14 @@ export default function App() {
                       }
                     />
                     <Route path="settings" element={<SettingsPage />} />
+                    <Route
+                      path="content"
+                      element={
+                        <RequirePermission permission="content:view">
+                          <ContentPage />
+                        </RequirePermission>
+                      }
+                    />
                     <Route path="*" element={<NotFoundPage />} />
                   </Route>
                 </Route>
