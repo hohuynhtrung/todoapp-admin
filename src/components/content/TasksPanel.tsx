@@ -29,6 +29,8 @@ import { formatDay, formatRelativeTime } from "@/utils/format";
 import ModerationDialog from "./ModerationDialog";
 import PriorityBadge from "./PriorityBadge";
 import TaskDrawer from "./TaskDrawer";
+import FlagDialog from "@/components/reports/FlagDialog";
+import { FlagIcon } from "@/components/icons";
 
 type Props = {
   owner: string;
@@ -79,6 +81,7 @@ export default function TasksPanel({
   const [openId, setOpenId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [flag, setFlag] = useState<{ id: string; label: string } | null>(null);
 
   const refresh = () => {
     list.reload();
@@ -96,6 +99,11 @@ export default function TasksPanel({
         label: "View details",
         icon: <EyeIcon {...icon} />,
         onClick: () => setOpenId(item.id),
+      },
+      {
+        label: "Flag for review",
+        icon: <FlagIcon {...icon} />,
+        onClick: () => setFlag({ id: item.id, label: item.title }),
       },
     ];
     if (canModerate) {
@@ -368,6 +376,24 @@ export default function TasksPanel({
           <strong className="text-ink">{dialog.label}</strong> come back, and
           the owner is notified.
         </ConfirmDialog>
+      )}
+
+      {flag && (
+        <FlagDialog
+          kind="task"
+          id={flag.id}
+          label={flag.label}
+          onClose={() => setFlag(null)}
+        />
+      )}
+
+      {flag && (
+        <FlagDialog
+          kind="project"
+          id={flag.id}
+          label={flag.label}
+          onClose={() => setFlag(null)}
+        />
       )}
     </>
   );

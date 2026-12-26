@@ -22,7 +22,12 @@ export type AuditAction =
   | "content.view"
   | "content.redact"
   | "content.restore"
-  | "content.delete";
+  | "content.delete"
+  | "report.submit"
+  | "report.flag"
+  | "report.claim"
+  | "report.resolve"
+  | "report.dismiss";
 
 export type AuditCategory =
   | "user"
@@ -30,7 +35,8 @@ export type AuditCategory =
   | "permission"
   | "security"
   | "settings"
-  | "content";
+  | "content"
+  | "report";
 
 // Một dòng thay đổi: trường nào, giá trị trước, giá trị sau (null = không có)
 export type AuditChange = {

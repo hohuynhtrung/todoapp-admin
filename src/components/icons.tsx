@@ -226,3 +226,10 @@ export const UndoIcon = (p: IconProps) => (
     <path d="M21 17a9 9 0 0 0-15-6.7L3 13" />
   </svg>
 );
+
+export const FlagIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+    <path d="M4 22v-7" />
+  </svg>
+);

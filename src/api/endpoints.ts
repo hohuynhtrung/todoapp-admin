@@ -12,6 +12,12 @@ import type {
   TaskDetail,
   TaskItem,
 } from "@/types/content";
+import type {
+  ReportCategory,
+  ReportDetail,
+  ReportOutcome,
+  ReportsPage,
+} from "@/types/report";
 
 // Chênh lệch múi giờ của trình duyệt (phút), để server chia ngày đúng theo giờ của bạn
 export const TZ_OFFSET = new Date().getTimezoneOffset();
@@ -216,5 +222,39 @@ export const contentApi = {
     request<null>(`/content/${kind}/${id}/${action}`, {
       method: "POST",
       body: reason === undefined ? {} : { reason },
+    }),
+};
+
+export type ReportsQuery = {
+  q: string;
+  status: "active" | "resolved" | "dismissed" | "all";
+  category?: ReportCategory;
+  source?: "user" | "staff";
+  sort: "newest" | "oldest";
+  page: number;
+  pageSize: number;
+};
+
+export const reportsApi = {
+  list: (query: ReportsQuery) => request<ReportsPage>("/reports", { query }),
+  get: (id: string) =>
+    request<{ report: ReportDetail }>(`/reports/${id}`).then((r) => r.report),
+  // Nhân viên gắn cờ một task hoặc project
+  flag: (
+    kind: "task" | "project",
+    id: string,
+    category: ReportCategory,
+    details: string,
+  ) =>
+    request<null>("/reports", {
+      method: "POST",
+      body: { kind, id, category, details },
+    }),
+  claim: (id: string) =>
+    request<null>(`/reports/${id}/claim`, { method: "POST" }),
+  resolve: (id: string, outcome: ReportOutcome, note: string) =>
+    request<null>(`/reports/${id}/resolve`, {
+      method: "POST",
+      body: { outcome, note },
     }),
 };

@@ -37,6 +37,10 @@ const MESSAGES: Record<string, string> = {
   NOT_REDACTED: "This item isn’t hidden.",
   CHANGED_BY_OWNER:
     "The owner has edited this item since it was hidden, so the original can’t be restored.",
+  REPORT_NOT_FOUND: "That report no longer exists.",
+  ALREADY_REPORTED: "This item is already flagged and waiting for review.",
+  ALREADY_CLOSED: "This report has already been handled.",
+  ALREADY_ASSIGNED: "Someone else is already reviewing this report.",
 };
 
 export function getErrorMessage(

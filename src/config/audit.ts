@@ -11,6 +11,7 @@ export const CATEGORY_META: Record<
   security: { label: "Security", tone: "danger" },
   settings: { label: "Settings", tone: "neutral" },
   content: { label: "Content", tone: "orange" },
+  report: { label: "Report", tone: "brand" }, // trong CATEGORY_META
 };
 
 export const CATEGORY_FILTER_OPTIONS: {
@@ -144,5 +145,31 @@ export const ACTION_META: Record<
     label: "Content deleted",
     verb: "deleted",
     category: "content",
+  },
+  // trong ACTION_META
+  "report.submit": {
+    label: "Report received",
+    verb: "reported",
+    category: "report",
+  },
+  "report.flag": {
+    label: "Flagged for review",
+    verb: "flagged",
+    category: "report",
+  },
+  "report.claim": {
+    label: "Report taken",
+    verb: "started reviewing a report on",
+    category: "report",
+  },
+  "report.resolve": {
+    label: "Report resolved",
+    verb: "resolved a report on",
+    category: "report",
+  },
+  "report.dismiss": {
+    label: "Report dismissed",
+    verb: "dismissed a report on",
+    category: "report",
   },
 };
